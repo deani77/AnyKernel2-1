@@ -35,7 +35,12 @@ contains() {
 
 # file_getprop <file> <property>
 file_getprop() {
-  grep "^$2=" "$1" | tail -n1 | cut -d= -f2-;
+  local line;
+  while IFS= read -r line || [ "$line" ]; do
+    case "$line" in
+      "$2="*) printf '%s\n' "${line#*=}";;
+    esac;
+  done < "$1" | tail -n1;
 }
 ###
 

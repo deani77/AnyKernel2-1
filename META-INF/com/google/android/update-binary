@@ -32,7 +32,14 @@ ui_printfile() {
   done < $1;
 }
 show_progress() { echo "progress $1 $2" >> /proc/self/fd/$OUTFD; }
-file_getprop() { grep "^$2=" "$1" | tail -n1 | cut -d= -f2-; }
+file_getprop() {
+  local line;
+  while IFS= read -r line || [ "$line" ]; do
+    case "$line" in
+      "$2="*) printf '%s\n' "${line#*=}";;
+    esac;
+  done < "$1" | tail -n1;
+}
 find_slot() {
   local slot=$(getprop ro.boot.slot_suffix 2>/dev/null);
   [ "$slot" ] || slot=$(grep -o 'androidboot.slot_suffix=.*$' /proc/cmdline | cut -d\  -f1 | cut -d= -f2);
