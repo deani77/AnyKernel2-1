@@ -751,15 +751,31 @@ prepend_file() {
 
 # insert_file <file> <if search string> <before|after> <line match string> <patch file>
 insert_file() {
-  local offset line;
-  if ! grep -q "$2" $1; then
-    case $3 in
-      before) offset=0;;
-      after) offset=1;;
-    esac;
-    line=$((`grep -n -m1 "$4" $1 | cut -d: -f1` + offset));
-    sed -i "${line}s;^;\n;" $1;
-    sed -i "$((line - 1))r $PATCH/$5" $1;
+  local offset line status;
+  [ -f "$1" ] && [ -r "$1" ] || return 1;
+  if grep -q -- "$2" "$1"; then
+    return 0;
+  else
+    status=$?;
+    [ "$status" = 1 ] || return 1;
+  fi;
+  case $3 in
+    before) offset=0;;
+    after) offset=1;;
+    *) return 1;;
+  esac;
+  [ -f "$PATCH/$5" ] && [ -r "$PATCH/$5" ] || return 1;
+  line=$(grep -n -m1 -- "$4" "$1" | cut -d: -f1);
+  [ "$line" ] || return 1;
+
+  # sed address 0 is not a portable way to insert before the first line.
+  if [ "$offset" = 0 ] && [ "$line" = 1 ]; then
+    sed -i '1s;^;\n\n;' "$1" || return 1;
+    sed -i -e "1r $PATCH/$5" -e '1d' "$1";
+  else
+    line=$((line + offset));
+    sed -i "${line}s;^;\n;" "$1" || return 1;
+    sed -i "$((line - 1))r $PATCH/$5" "$1";
   fi;
 }
 
