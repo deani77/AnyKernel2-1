@@ -649,7 +649,14 @@ write_boot() {
 backup_file() { [ ! -f $1~ ] && cp -fp $1 $1~; }
 
 # restore_file <file>
-restore_file() { [ -f $1~ ] && cp -fp $1~ $1; rm -f $1~; }
+restore_file() {
+  if [ -f "$1~" ]; then
+    # Keep the recovery copy if restoring it fails.
+    [ ! -d "$1" ] || return 1;
+    cp -fp -- "$1~" "$1" || return $?;
+  fi;
+  rm -f -- "$1~";
+}
 
 # replace_string <file> <if search string> <original string> <replacement string> <scope>
 replace_string() {
