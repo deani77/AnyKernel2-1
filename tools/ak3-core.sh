@@ -646,7 +646,22 @@ write_boot() {
 
 ### file editing functions:
 # backup_file <file>
-backup_file() { [ ! -f $1~ ] && cp -fp $1 $1~; }
+backup_file() {
+  local backup tmp status;
+  backup="$1~";
+  # Never treat a failed or redirected copy as a completed backup.
+  [ -f "$1" ] && [ ! -e "$backup" ] && [ ! -L "$backup" ] || return 1;
+  tmp=$(mktemp -- "$backup.XXXXXX") || return $?;
+  # Publish the complete copy without replacing an existing backup path.
+  # A filesystem without hard links fails closed.
+  if cp -fp -- "$1" "$tmp" && ln -T -- "$tmp" "$backup"; then
+    rm -f -- "$tmp";
+  else
+    status=$?;
+    rm -f -- "$tmp";
+    return "$status";
+  fi;
+}
 
 # restore_file <file>
 restore_file() {
